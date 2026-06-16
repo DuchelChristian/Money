@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Le Grand Livre — Budget base zéro</title>
+<meta name="description" content="Suivi de budget personnel base zéro, par paie." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --encre:#16202e;        /* texte principal / structure */
+    --papier:#f4f1ea;       /* fond bureau */
+    --carte:#ffffff;        /* surface des cartes */
+    --vert:#2f6b56;         /* épargne / positif */
+    --vert-fond:#e7f0ea;
+    --rouge:#a4453a;        /* dépassement / négatif */
+    --rouge-fond:#f6e7e4;
+    --or:#a9742f;           /* objectif (avec parcimonie) */
+    --or-fond:#f3ead9;
+    --ardoise:#5d6b7a;      /* texte secondaire */
+    --ligne:#e4ddcf;        /* filets */
+    --ligne-fonce:#cfc6b4;
+    --surbrillance:#fbf7ee;
+    --r:14px;
+    --ombre:0 1px 2px rgba(22,32,46,.05), 0 8px 24px -16px rgba(22,32,46,.18);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--papier);color:var(--encre);
+    font-family:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+    font-size:15px;line-height:1.5;letter-spacing:-.005em;
+    padding-bottom:64px;
+  }
+  .num{font-family:"JetBrains Mono","SF Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:500;letter-spacing:-.01em;margin:0}
+  a{color:var(--vert)}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+
+  /* ---- En-tête ---- */
+  header{padding:28px 0 14px;border-bottom:1px solid var(--ligne)}
+  .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:var(--ardoise);font-weight:600}
+  .titlebar{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-top:6px}
+  header h1{font-size:34px;line-height:1.05}
+  header h1 .sub{font-family:"Inter",sans-serif;font-weight:400;font-size:14px;color:var(--ardoise);display:block;letter-spacing:0;margin-top:4px}
+  .toolbtns{display:flex;gap:8px;flex-wrap:wrap}
+  button.ghost{
+    font:inherit;font-size:13px;font-weight:500;cursor:pointer;
+    background:var(--carte);color:var(--encre);border:1px solid var(--ligne-fonce);
+    padding:8px 13px;border-radius:9px;transition:.15s;
+  }
+  button.ghost:hover{border-color:var(--encre);background:var(--surbrillance)}
+  button.ghost:focus-visible,a:focus-visible,td[contenteditable]:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--vert);outline-offset:2px}
+
+  /* ---- Cartes KPI ---- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:22px 0 6px}
+  .kpi{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:16px 16px 14px;box-shadow:var(--ombre)}
+  .kpi .lab{font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--ardoise);font-weight:600}
+  .kpi .val{font-size:25px;margin-top:8px;font-weight:500}
+  .kpi .meta{font-size:12.5px;color:var(--ardoise);margin-top:3px}
+  .kpi.objectif{position:relative;overflow:hidden}
+  .kpi.objectif .bar{height:7px;border-radius:99px;background:var(--or-fond);margin-top:11px;overflow:hidden}
+  .kpi.objectif .bar > i{display:block;height:100%;background:var(--or);border-radius:99px;transition:width .5s ease}
+  .pos{color:var(--vert)} .neg{color:var(--rouge)}
+
+  /* ---- Sections ---- */
+  section.panel{background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);box-shadow:var(--ombre);margin-top:18px;overflow:hidden}
+  .panel-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--ligne);flex-wrap:wrap}
+  .panel-h h2{font-size:19px}
+  .panel-h .hint{font-size:12.5px;color:var(--ardoise);max-width:540px}
+
+  /* ---- Grille budget ---- */
+  .scrollx{overflow-x:auto}
+  table.grid{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}
+  table.grid th,table.grid td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--ligne)}
+  table.grid thead th{
+    position:sticky;top:0;z-index:3;background:var(--carte);
+    font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ardoise);font-weight:600;
+    border-bottom:1px solid var(--ligne-fonce);
+  }
+  table.grid thead th small{display:block;font-weight:500;letter-spacing:0;text-transform:none;color:var(--ligne-fonce);color:#9aa3ad;font-size:10px}
+  .col-name{text-align:left !important;position:sticky;left:0;z-index:2;background:var(--carte);min-width:210px}
+  thead .col-name{z-index:4}
+  th.col-obj,td.col-obj{background:var(--or-fond)}
+  th.col-bilan,td.col-bilan{background:var(--vert-fond);font-weight:600}
+  tr.cat-row td{background:#f1ede3;font-family:"Fraunces",serif;font-size:14px;font-weight:600;text-align:left;letter-spacing:0;border-top:1px solid var(--ligne-fonce)}
+  tr.cat-row td.col-name{background:#f1ede3}
+  tr.item td.col-name{font-weight:500}
+  td.editable{cursor:text}
+  td.editable:hover{background:var(--surbrillance)}
+  td.col-obj.editable:hover{background:#efe2c9}
+  tr.total td{font-weight:600;border-bottom:2px solid var(--ligne-fonce)}
+  tr.total td.col-name{font-weight:600}
+  tr.adj td{color:var(--ardoise);font-style:italic}
+  tr.adj td.col-name{font-style:italic}
+  tr.grand td{background:var(--encre);color:#fff;font-weight:600;border-bottom:none}
+  tr.grand td.col-name{background:var(--encre);color:#fff}
+  tr.reste td{font-weight:600;border-top:1px solid var(--ligne-fonce)}
+  .zero{color:#b7bdc4}
+  .itemctl{display:inline-flex;gap:7px;align-items:center;margin-left:8px;opacity:0;transition:.12s}
+  tr.item:hover .itemctl,tr.cat-row:hover .itemctl{opacity:1}
+  .mini{font-size:11px;border:1px solid var(--ligne-fonce);background:var(--carte);border-radius:6px;padding:2px 6px;cursor:pointer;color:var(--ardoise);font-family:"Inter",sans-serif;font-style:normal}
+  .mini:hover{border-color:var(--encre);color:var(--encre)}
+  .tag{font-size:9.5px;text-transform:uppercase;letter-spacing:.07em;padding:2px 6px;border-radius:5px;margin-left:7px;font-weight:600;font-family:"Inter",sans-serif;font-style:normal;vertical-align:1px}
+  .tag.pool{background:var(--vert-fond);color:var(--vert)}
+  .tag.dest{background:var(--or-fond);color:var(--or)}
+
+  /* ---- Cagnottes / transfert ---- */
+  .cag-body{padding:18px;display:grid;grid-template-columns:1.1fr .9fr;gap:22px}
+  .cag-list{display:flex;flex-direction:column;gap:10px}
+  .cag{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--ligne);border-radius:11px;padding:12px 14px;background:var(--surbrillance)}
+  .cag .who{font-weight:600}
+  .cag .who small{display:block;font-weight:400;color:var(--ardoise);font-size:12px}
+  .cag .amt{font-size:18px;font-weight:500}
+  .cag .amt small{display:block;text-align:right;font-size:11px;color:var(--ardoise);font-weight:400;font-family:"Inter",sans-serif}
+  .transfer{border:1px solid var(--ligne);border-radius:11px;padding:15px;background:var(--carte)}
+  .transfer h3{font-size:15px;font-family:"Inter",sans-serif;font-weight:600;margin-bottom:11px}
+  .field{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
+  .field label{font-size:12px;color:var(--ardoise);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+  .field select,.field input{font:inherit;padding:9px 10px;border:1px solid var(--ligne-fonce);border-radius:8px;background:var(--carte);width:100%}
+  .field input{font-family:"JetBrains Mono",monospace}
+  button.solid{font:inherit;font-weight:600;font-size:14px;cursor:pointer;background:var(--vert);color:#fff;border:none;padding:11px 16px;border-radius:9px;width:100%;transition:.15s}
+  button.solid:hover{background:#255a48}
+  .log{margin-top:14px;font-size:12.5px}
+  .log .row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed var(--ligne)}
+  .log .row .x{cursor:pointer;color:var(--ardoise)}
+  .log .row .x:hover{color:var(--rouge)}
+  .empty{color:var(--ardoise);font-style:italic;padding:8px 0}
+
+  /* ---- Réglages ---- */
+  details.settings{margin-top:18px}
+  details.settings summary{cursor:pointer;font-weight:600;color:var(--ardoise);font-size:13px;padding:6px 0;list-style:none}
+  details.settings summary::-webkit-details-marker{display:none}
+  details.settings summary::before{content:"⚙  ";}
+  .settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;background:var(--carte);border:1px solid var(--ligne);border-radius:var(--r);padding:18px;margin-top:8px}
+  .settings-grid .field{margin:0}
+  .danger{color:var(--rouge)}
+  footer{color:var(--ardoise);font-size:12px;text-align:center;margin-top:30px;padding-top:16px;border-top:1px solid var(--ligne)}
+
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(20px);opacity:0;background:var(--encre);color:#fff;padding:11px 18px;border-radius:10px;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.5);transition:.25s;z-index:50;pointer-events:none}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:860px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .cag-body{grid-template-columns:1fr}
+    header h1{font-size:27px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="eyebrow">Suivi financier personnel · base zéro · par paie</div>
+    <div class="titlebar">
+      <h1>Le Grand Livre<span class="sub" id="periodSub">—</span></h1>
+      <div class="toolbtns">
+        <button class="ghost" id="btnAddItem">+ Poste</button>
+        <button class="ghost" id="btnExport">Exporter</button>
+        <button class="ghost" id="btnImport">Importer</button>
+        <input type="file" id="fileImport" accept="application/json" hidden>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <section class="panel">
+    <div class="panel-h">
+      <div>
+        <h2>Budget par paie</h2>
+        <div class="hint">Chaque dollar de chaque paie est assigné. La ligne <b>Ajustement</b> est calculée : négative = postes en double (cagnottes transférées vers le CELI/CELIAPP) ; positive = montant non encore assigné. Clique un montant pour le modifier.</div>
+      </div>
+    </div>
+    <div class="scrollx">
+      <table class="grid" id="grid"></table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-h">
+      <div>
+        <h2>Cagnottes &amp; transfert de fin d'année</h2>
+        <div class="hint">Les cagnottes (Mbu Sintcheu, Sangou, Noël…) s'accumulent au fil des paies, puis sont transférées vers tes comptes enregistrés. Le solde = cotisé − transféré.</div>
+      </div>
+    </div>
+    <div class="cag-body">
+      <div>
+        <div class="cag-list" id="cagList"></div>
+      </div>
+      <div class="transfer">
+        <h3>Enregistrer un transfert</h3>
+        <div class="field">
+          <label for="tFrom">Depuis la cagnotte</label>
+          <select id="tFrom"></select>
+        </div>
+        <div class="field">
+          <label for="tTo">Vers le compte</label>
+          <select id="tTo"></select>
+        </div>
+        <div class="field">
+          <label for="tAmt">Montant</label>
+          <input id="tAmt" type="number" min="0" step="50" placeholder="0,00">
+        </div>
+        <button class="solid" id="tGo">Transférer</button>
+        <div class="log" id="tLog"></div>
+      </div>
+    </div>
+  </section>
+
+  <details class="settings">
+    <summary>Réglages</summary>
+    <div class="settings-grid">
+      <div class="field"><label for="sAmt">Paie nette ($)</label><input id="sAmt" type="number" step="0.01"></div>
+      <div class="field"><label for="sCount">Nombre de paies</label><input id="sCount" type="number" min="1" max="53"></div>
+      <div class="field"><label for="sStart">1<sup>re</sup> paie</label><input id="sStart" type="date"></div>
+      <div class="field"><label for="sInterval">Intervalle (jours)</label><input id="sInterval" type="number" min="1"></div>
+      <div class="field"><label for="sBilan">Bilan toutes les … paies</label><input id="sBilan" type="number" min="1"></div>
+      <div class="field"><label for="sResteObj">Reste cible — Objectif ($)</label><input id="sResteObj" type="number" step="0.01"></div>
+      <div class="field"><label for="sRestePaie">Reste cible — par paie ($)</label><input id="sRestePaie" type="number" step="0.01"></div>
+      <div class="field"><label for="sGoalLab">Objectif d'épargne</label><input id="sGoalLab" type="text"></div>
+      <div class="field"><label for="sGoalTgt">Cible de l'objectif ($)</label><input id="sGoalTgt" type="number" step="100"></div>
+      <div class="field" style="justify-content:flex-end"><button class="ghost danger" id="btnReset">Réinitialiser tout</button></div>
+    </div>
+  </details>
+
+  <footer>
+    Données conservées dans ce navigateur (localStorage). Exporte régulièrement pour sauvegarder ou changer d'appareil. ·
+    <span id="savedAt"></span>
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ============================================================
+   Le Grand Livre — budget base zéro par paie
+   Données 100% locales (localStorage) + export/import JSON.
+   ============================================================ */
+const KEY="grandlivre.v1";
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- État par défaut (semé depuis le fichier Détails.xlsx) ---------- */
+function defaultState(){
+  const mk=(name,objectif,extra={})=>({id:uid(),name,objectif,amounts:{},...extra});
+  return {
+    meta:{version:1, savedAt:null},
+    pay:{amount:1901, count:15, startISO:"2026-06-18", intervalDays:14, bilanEvery:6},
+    resteCible:{objectif:546.84, paie:0},
+    goal:{label:"Mise de fonds — condo Blainville", target:50000, sources:[]}, // sources remplies plus bas
+    categories:[
+      {id:"rem", name:"Rémunération", kind:"income", items:[
+        mk("Salaire",28500),
+        mk("Impôt",0),
+      ]},
+      {id:"fac", name:"Factures", kind:"expense", items:[
+        mk("Loyer",4800),
+        mk("Assurance habitation",224),
+        mk("Électricité",630),
+        mk("Téléphonie & Internet",1008.16),
+        mk("Frais & intérêts bancaires",175),
+      ]},
+      {id:"eco", name:"Économies", kind:"expense", items:[
+        mk("Dette",2000),
+        mk("Cotisation Mbu Sintcheu",600,{role:"pool"}),
+        mk("Sangou",3000,{role:"pool"}),
+        mk("Noël / Anniversaire",1750,{role:"pool"}),
+        mk("CELIAPP",9000,{role:"dest"}),
+        mk("CELI",1000,{role:"dest"}),
+        mk("REER",0,{role:"dest"}),
+        mk("Ajustement",-7200,{role:"adjustment"}),
+      ]},
+      {id:"ali", name:"Alimentation & Soins", kind:"expense", items:[
+        mk("Nourriture",2400),
+        mk("Coiffure",280),
+        mk("Médicaments & soins",150),
+      ]},
+      {id:"adm", name:"Administratif", kind:"expense", items:[
+        mk("Immigration",1500),
+        mk("Permis de conduire",1400),
+        mk("Aide familiale (Sylvianne)",0),
+      ]},
+      {id:"loi", name:"Loisirs & Abonnements", kind:"expense", items:[
+        mk("Sorties & argent de poche",1600),
+        mk("Voyage Toronto",3000),
+        mk("Netflix",180),
+        mk("Spotify",120),
+        mk("Amazon",66),
+        mk("Gym",270),
+      ]},
+    ],
+    transfers:[]
+  };
+}
+
+/* ---------- Persistance ---------- */
+let S;
+function load(){
+  try{const raw=localStorage.getItem(KEY); if(raw){S=JSON.parse(raw); migrate();} else S=defaultState();}
+  catch(e){S=defaultState();}
+  // marque les destinations de l'objectif (CELIAPP+CELI) comme sources de progression
+  if(!S.goal.sources||!S.goal.sources.length){
+    S.goal.sources = findItems(it=>/celiapp|celi$/i.test(it.name)).map(x=>x.item.id);
+  }
+}
+function migrate(){ if(!S.transfers) S.transfers=[]; if(!S.resteCible) S.resteCible={objectif:0,paie:0}; }
+function save(){ S.meta.savedAt=new Date().toISOString(); localStorage.setItem(KEY,JSON.stringify(S)); renderSavedAt(); }
+
+/* ---------- Helpers ---------- */
+const fmt=new Intl.NumberFormat("fr-CA",{style:"currency",currency:"CAD",minimumFractionDigits:2});
+const fmt0=new Intl.NumberFormat("fr-CA",{style:"currency",currency:"CAD",maximumFractionDigits:0});
+const money=v=>fmt.format(v||0);
+function cell(v){ if(Math.abs(v||0)<0.005) return '<span class="zero">—</span>'; return money(v); }
+
+function adjItem(){ const c=S.categories.find(c=>c.id==="eco"); return c?c.items.find(i=>i.role==="adjustment"):null; }
+function allExpenseItems(){ const r=[]; S.categories.forEach(c=>{ if(c.kind==="expense") c.items.forEach(i=>r.push(i)); }); return r; }
+function findItems(pred){ const r=[]; S.categories.forEach(c=>c.items.forEach(it=>{ if(pred(it,c)) r.push({cat:c,item:it}); })); return r; }
+function itemById(id){ let f=null; S.categories.forEach(c=>c.items.forEach(it=>{ if(it.id===id) f={cat:c,item:it}; })); return f; }
+
+/* Colonnes : objectif, paies (+ bilans intercalés) */
+function buildColumns(){
+  const cols=[{id:"obj",type:"obj",label:"Objectif"}];
+  const d0=new Date(S.pay.startISO+"T12:00:00");
+  const dfmt=new Intl.DateTimeFormat("fr-CA",{day:"2-digit",month:"short"});
+  for(let i=1;i<=S.pay.count;i++){
+    const d=new Date(d0.getTime()+(i-1)*S.pay.intervalDays*86400000);
+    cols.push({id:"p"+i,type:"pay",index:i,label:dfmt.format(d).replace(".",""),date:d});
+    if(S.pay.bilanEvery>0 && i%S.pay.bilanEvery===0){
+      cols.push({id:"b"+i,type:"bilan",upto:i,label:"Bilan "+i+" paies"});
+    }
+  }
+  return cols;
+}
+
+/* Valeur d'un poste pour une colonne */
+function val(item,col){
+  if(col.type==="obj") return item.role==="adjustment"? adjValue(col) : (+item.objectif||0);
+  if(col.type==="pay"){
+    if(item.role==="adjustment") return adjValue(col);
+    return +(item.amounts[col.id]||0);
+  }
+  if(col.type==="bilan"){ // somme des paies p1..pUpto
+    let s=0; for(let i=1;i<=col.upto;i++) s+=val(item,{type:"pay",id:"p"+i,index:i}); return s;
+  }
+  return 0;
+}
+function incomeAt(col){ const c=S.categories.find(c=>c.kind==="income"); let s=0; c.items.forEach(it=>s+=val(it,col)); return s; }
+function expensesExclAdjAt(col){ let s=0; allExpenseItems().forEach(it=>{ if(it.role!=="adjustment") s+=val(it,col); }); return s; }
+/* Ajustement = (revenu − reste cible) − dépenses (hors ajustement) → équilibre la colonne */
+function adjValue(col){
+  const reste = col.type==="obj"? (+S.resteCible.objectif||0) : (+S.resteCible.paie||0);
+  return (incomeAt(col)-reste) - expensesExclAdjAt(col);
+}
+function categoryTotal(cat,col){ let s=0; cat.items.forEach(it=>s+=val(it,col)); return s; }
+function totalDepenses(col){ let s=0; allExpenseItems().forEach(it=>s+=val(it,col)); return s; }
+function reste(col){ return incomeAt(col)-totalDepenses(col); }
+
+/* ---------- Rendu : grille ---------- */
+function renderGrid(){
+  const cols=buildColumns();
+  const t=document.getElementById("grid");
+  let h="<thead><tr><th class='col-name'>Poste</th>";
+  cols.forEach(c=>{
+    const cls = c.type==="obj"?"col-obj":c.type==="bilan"?"col-bilan":"";
+    const sub = c.type==="pay"? "<small>paie "+c.index+"</small>" : c.type==="obj"?"<small>annuel</small>":"";
+    h+="<th class='"+cls+"'>"+c.label+sub+"</th>";
+  });
+  h+="</tr></thead><tbody>";
+
+  S.categories.forEach(cat=>{
+    h+="<tr class='cat-row'><td class='col-name' colspan='"+(cols.length+1)+"'>"+esc(cat.name)+"</td></tr>";
+    cat.items.forEach(it=>{
+      const tag = it.role==="pool"?" <span class='tag pool'>cagnotte</span>" : it.role==="dest"?" <span class='tag dest'>enregistré</span>":"";
+      h+="<tr class='item"+(it.role==="adjustment"?" adj":"")+"' data-item='"+it.id+"'>";
+      h+="<td class='col-name'>"+esc(it.name)+tag+
+         "<span class='itemctl'>"+
+         (it.role!=="adjustment"?"<span class='mini' data-act='role' data-id='"+it.id+"'>type</span>":"")+
+         (it.role!=="adjustment"?"<span class='mini' data-act='ren' data-id='"+it.id+"'>renommer</span>":"")+
+         (it.role!=="adjustment"?"<span class='mini' data-act='del' data-id='"+it.id+"'>suppr.</span>":"")+
+         "</span></td>";
+      cols.forEach(c=>{
+        const v=val(it,c);
+        const editable = it.role!=="adjustment" && (c.type==="obj"||c.type==="pay");
+        const cls=[c.type==="obj"?"col-obj":c.type==="bilan"?"col-bilan":"", editable?"editable":""].filter(Boolean).join(" ");
+        h+="<td class='num "+cls+"'"+(editable?" data-edit='1' data-item='"+it.id+"' data-col='"+c.id+"' data-coltype='"+c.type+"'":"")+">"+cell(v)+"</td>";
+      });
+      h+="</tr>";
+    });
+    // total catégorie
+    h+="<tr class='total'><td class='col-name'>Total "+esc(cat.name)+"</td>";
+    cols.forEach(c=>{ const cls=c.type==="obj"?"col-obj":c.type==="bilan"?"col-bilan":""; h+="<td class='num "+cls+"'>"+cell(categoryTotal(cat,c))+"</td>"; });
+    h+="</tr>";
+  });
+
+  // Total dépenses + Reste
+  h+="<tr class='grand'><td class='col-name'>Total dépenses</td>";
+  cols.forEach(c=>h+="<td class='num'>"+cell(totalDepenses(c))+"</td>");
+  h+="</tr>";
+  h+="<tr class='reste'><td class='col-name'>Reste à assigner</td>";
+  cols.forEach(c=>{ const r=reste(c); const cls=c.type==="obj"?"col-obj":c.type==="bilan"?"col-bilan":""; const col=Math.abs(r)<.005?"":(r<0?"neg":"pos"); h+="<td class='num "+cls+" "+col+"'>"+cell(r)+"</td>"; });
+  h+="</tr>";
+
+  h+="</tbody>";
+  t.innerHTML=h;
+  attachEditing();
+}
+
+/* ---------- Rendu : KPI ---------- */
+function renderKPIs(){
+  const objCol={type:"obj",id:"obj"};
+  const revenuPlan=incomeAt(objCol);
+  const depPlan=totalDepenses(objCol);
+  const epargnePlan = S.categories.find(c=>c.id==="eco") ? categoryTotal(S.categories.find(c=>c.id==="eco"),objCol):0;
+  // réel cumulé (toutes paies)
+  let revenuReel=0, depReel=0;
+  const cols=buildColumns().filter(c=>c.type==="pay");
+  cols.forEach(c=>{ revenuReel+=incomeAt(c); depReel+=totalDepenses(c); });
+
+  // progression objectif
+  const tgt=+S.goal.target||0;
+  let cur=0;
+  S.goal.sources.forEach(id=>{ const f=itemById(id); if(f) cols.forEach(c=>cur+=val(f.item,c)); });
+  const pct=tgt>0?Math.min(100,Math.round(cur/tgt*100)):0;
+
+  const el=document.getElementById("kpis");
+  el.innerHTML=`
+    <div class="kpi"><div class="lab">Revenu annuel planifié</div><div class="val num">${fmt0.format(revenuPlan)}</div><div class="meta">${money(S.pay.amount)} × ${S.pay.count} paies</div></div>
+    <div class="kpi"><div class="lab">Épargne planifiée</div><div class="val num pos">${fmt0.format(epargnePlan)}</div><div class="meta">section Économies (Objectif)</div></div>
+    <div class="kpi"><div class="lab">Réel saisi à ce jour</div><div class="val num">${fmt0.format(depReel)}</div><div class="meta">dépensé · revenu ${fmt0.format(revenuReel)}</div></div>
+    <div class="kpi objectif"><div class="lab">${esc(S.goal.label)}</div><div class="val num"><span style="color:var(--or)">${fmt0.format(cur)}</span> <span style="font-size:14px;color:var(--ardoise)">/ ${fmt0.format(tgt)}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="meta">${pct}% · CELIAPP + CELI réels</div></div>`;
+  document.getElementById("periodSub").textContent =
+    new Intl.DateTimeFormat("fr-CA",{day:"numeric",month:"long",year:"numeric"}).format(new Date(S.pay.startISO+"T12:00:00"))
+    +" → "+S.pay.count+" paies";
+}
+
+/* ---------- Rendu : cagnottes & transferts ---------- */
+function cagnotteData(){
+  const cols=buildColumns().filter(c=>c.type==="pay");
+  const pools=findItems(it=>it.role==="pool").map(({item})=>{
+    let cot=0; cols.forEach(c=>cot+=val(item,c));
+    const out=S.transfers.filter(t=>t.from===item.id).reduce((s,t)=>s+t.amount,0);
+    return {id:item.id,name:item.name,cotise:cot,transfere:out,solde:cot-out};
+  });
+  return pools;
+}
+function renderCagnottes(){
+  const pools=cagnotteData();
+  const list=document.getElementById("cagList");
+  if(!pools.length){ list.innerHTML="<div class='empty'>Aucun poste marqué « cagnotte ». Survole un poste et clique « type » pour le désigner.</div>"; }
+  else list.innerHTML=pools.map(p=>`
+    <div class="cag">
+      <div class="who">${esc(p.name)}<small>cotisé ${money(p.cotise)} · transféré ${money(p.transfere)}</small></div>
+      <div class="amt num ${p.solde<0?'neg':'pos'}">${money(p.solde)}<small>solde</small></div>
+    </div>`).join("");
+
+  // selects
+  const from=document.getElementById("tFrom");
+  from.innerHTML=pools.map(p=>`<option value="${p.id}">${esc(p.name)} — solde ${money(p.solde)}</option>`).join("")||"<option>—</option>";
+  const dests=findItems(it=>it.role==="dest").map(({item})=>item);
+  const to=document.getElementById("tTo");
+  to.innerHTML=dests.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join("")||"<option>—</option>";
+
+  // journal
+  const log=document.getElementById("tLog");
+  if(!S.transfers.length){ log.innerHTML="<div class='empty'>Aucun transfert enregistré.</div>"; return; }
+  log.innerHTML=[...S.transfers].reverse().map(t=>{
+    const f=itemById(t.from), d=itemById(t.to);
+    const dt=new Intl.DateTimeFormat("fr-CA",{day:"2-digit",month:"short",year:"2-digit"}).format(new Date(t.date));
+    return `<div class="row"><span>${dt} · ${esc(f?f.item.name:"?")} → ${esc(d?d.item.name:"?")}</span><span><b class="num">${money(t.amount)}</b> <span class="x" data-tx="${t.id}" title="Annuler">✕</span></span></div>`;
+  }).join("");
+}
+
+/* ---------- Édition en place des cellules ---------- */
+function attachEditing(){
+  document.querySelectorAll("#grid td[data-edit]").forEach(td=>{
+    td.addEventListener("click",()=>startEdit(td));
+  });
+}
+function startEdit(td){
+  if(td.querySelector("input")) return;
+  const item=itemById(td.dataset.item); if(!item) return;
+  const colId=td.dataset.col, colType=td.dataset.coltype;
+  const cur = colType==="obj"? (+item.item.objectif||0) : (+item.item.amounts[colId]||0);
+  const inp=document.createElement("input");
+  inp.type="number"; inp.step="0.01"; inp.value=cur? cur : "";
+  inp.style.cssText="width:96px;font:inherit;font-family:'JetBrains Mono',monospace;text-align:right;border:1px solid var(--vert);border-radius:6px;padding:3px 5px";
+  td.innerHTML=""; td.appendChild(inp); inp.focus(); inp.select();
+  const commit=()=>{
+    const n=parseFloat(inp.value)||0;
+    if(colType==="obj") item.item.objectif=n; else item.item.amounts[colId]=n;
+    save(); renderAll();
+  };
+  inp.addEventListener("blur",commit);
+  inp.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){ e.preventDefault(); inp.blur(); }
+    else if(e.key==="Escape"){ inp.value=cur; inp.blur(); }
+  });
+}
+
+/* ---------- Actions postes ---------- */
+document.getElementById("grid").addEventListener("click",e=>{
+  const m=e.target.closest(".mini"); if(!m) return;
+  e.stopPropagation();
+  const f=itemById(m.dataset.id); if(!f) return;
+  const act=m.dataset.act;
+  if(act==="ren"){ const v=prompt("Renommer le poste :",f.item.name); if(v&&v.trim()){ f.item.name=v.trim(); save(); renderAll(); } }
+  else if(act==="del"){ if(confirm("Supprimer « "+f.item.name+" » ?")){ f.cat.items=f.cat.items.filter(x=>x.id!==f.item.id); S.goal.sources=S.goal.sources.filter(x=>x!==f.item.id); save(); renderAll(); } }
+  else if(act==="role"){
+    const cur=f.item.role||"";
+    const next=prompt("Type du poste — tape : cagnotte, enregistré, ou rien (vide) :", cur==="pool"?"cagnotte":cur==="dest"?"enregistré":"");
+    if(next===null) return;
+    const v=next.trim().toLowerCase();
+    f.item.role = v.startsWith("cag")?"pool":(v.startsWith("enr")||v.startsWith("dest"))?"dest":undefined;
+    save(); renderAll();
+  }
+});
+
+/* + Poste */
+document.getElementById("btnAddItem").addEventListener("click",()=>{
+  const names=S.categories.map((c,i)=>(i+1)+". "+c.name).join("\n");
+  const pick=prompt("Dans quelle catégorie ? Tape le numéro :\n"+names,"2");
+  const idx=parseInt(pick,10)-1; if(isNaN(idx)||!S.categories[idx]) return;
+  const nm=prompt("Nom du poste :","Nouveau poste"); if(!nm) return;
+  S.categories[idx].items.push({id:uid(),name:nm.trim(),objectif:0,amounts:{}});
+  save(); renderAll(); toast("Poste ajouté");
+});
+
+/* ---------- Transfert ---------- */
+document.getElementById("tGo").addEventListener("click",()=>{
+  const from=document.getElementById("tFrom").value;
+  const to=document.getElementById("tTo").value;
+  const amt=parseFloat(document.getElementById("tAmt").value)||0;
+  if(!from||!to||amt<=0){ toast("Choisis une cagnotte, un compte et un montant."); return; }
+  S.transfers.push({id:uid(),date:new Date().toISOString(),from,to,amount:amt});
+  document.getElementById("tAmt").value="";
+  save(); renderAll(); toast("Transfert enregistré");
+});
+document.getElementById("tLog").addEventListener("click",e=>{
+  const x=e.target.closest(".x"); if(!x) return;
+  S.transfers=S.transfers.filter(t=>t.id!==x.dataset.tx);
+  save(); renderAll();
+});
+
+/* ---------- Réglages ---------- */
+function fillSettings(){
+  sAmt.value=S.pay.amount; sCount.value=S.pay.count; sStart.value=S.pay.startISO;
+  sInterval.value=S.pay.intervalDays; sBilan.value=S.pay.bilanEvery;
+  sResteObj.value=S.resteCible.objectif; sRestePaie.value=S.resteCible.paie;
+  sGoalLab.value=S.goal.label; sGoalTgt.value=S.goal.target;
+}
+["sAmt","sCount","sStart","sInterval","sBilan","sResteObj","sRestePaie","sGoalLab","sGoalTgt"].forEach(id=>{
+  document.getElementById(id).addEventListener("change",()=>{
+    S.pay.amount=+sAmt.value||0; S.pay.count=Math.max(1,+sCount.value||1); S.pay.startISO=sStart.value||S.pay.startISO;
+    S.pay.intervalDays=Math.max(1,+sInterval.value||14); S.pay.bilanEvery=Math.max(0,+sBilan.value||0);
+    S.resteCible.objectif=+sResteObj.value||0; S.resteCible.paie=+sRestePaie.value||0;
+    S.goal.label=sGoalLab.value||S.goal.label; S.goal.target=+sGoalTgt.value||0;
+    save(); renderAll();
+  });
+});
+document.getElementById("btnReset").addEventListener("click",()=>{
+  if(confirm("Tout réinitialiser et revenir aux données de départ ? Cette action efface tes saisies.")){
+    S=defaultState(); load(); save(); renderAll(); toast("Réinitialisé");
+  }
+});
+
+/* ---------- Export / Import ---------- */
+document.getElementById("btnExport").addEventListener("click",()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="grand-livre-"+new Date().toISOString().slice(0,10)+".json"; a.click();
+  toast("Exporté");
+});
+document.getElementById("btnImport").addEventListener("click",()=>document.getElementById("fileImport").click());
+document.getElementById("fileImport").addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ S=JSON.parse(r.result); migrate(); save(); renderAll(); toast("Importé"); }catch(err){ toast("Fichier invalide"); } };
+  r.readAsText(f); e.target.value="";
+});
+
+/* ---------- Divers ---------- */
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let toastT;
+function toast(msg){ const t=document.getElementById("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),2200); }
+function renderSavedAt(){ const s=document.getElementById("savedAt"); if(S.meta.savedAt){ s.textContent="Dernière sauvegarde : "+new Intl.DateTimeFormat("fr-CA",{dateStyle:"medium",timeStyle:"short"}).format(new Date(S.meta.savedAt)); } }
+
+function renderAll(){ renderKPIs(); renderGrid(); renderCagnottes(); fillSettings(); renderSavedAt(); }
+
+/* ---------- Démarrage ---------- */
+load();
+renderAll();
+</script>
+</body>
+</html>
